@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sky Beat Dash 2.0</title>
+  <style>
+    :root {
+      --accent: #7c5cff;
+      --accent2: #2be7ff;
+      --accent3: #ffffff;
+      --ink: #061026;
+      --text: #f8fbff;
+      --muted: #c7d7ff;
+      --panel: rgba(255, 255, 255, .12);
+      --panel2: rgba(255, 255, 255, .20);
+      --danger: #ff4a72;
+      --gold: #ffd166;
+      --good: #55ffbf;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      color: var(--text);
+      background: #071022;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+
+    #gameShell {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 75% 10%, rgba(43, 231, 255, .26), transparent 28%),
+        radial-gradient(circle at 20% 10%, rgba(124, 92, 255, .28), transparent 30%),
+        linear-gradient(180deg, #193d7a, #071022 72%);
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      image-rendering: auto;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      z-index: 10;
+      background:
+        radial-gradient(circle at 15% 12%, rgba(255,255,255,.20), transparent 22%),
+        radial-gradient(circle at 85% 18%, rgba(43, 231, 255, .16), transparent 24%),
+        linear-gradient(135deg, rgba(3, 7, 20, .70), rgba(12, 35, 85, .54));
+      backdrop-filter: blur(14px);
+    }
+
+    .screen.active { display: flex; }
+
+    .card {
+      width: min(1180px, 96vw);
+      max-height: 92vh;
+      overflow: auto;
+      padding: 28px;
+      border-radius: 30px;
+      border: 1px solid rgba(255,255,255,.22);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.07)),
+        linear-gradient(180deg, rgba(43, 231, 255, .10), transparent);
+      box-shadow:
+        0 34px 95px rgba(0,0,0,.40),
+        inset 0 1px 0 rgba(255,255,255,.24);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.12fr .88fr;
+      gap: 26px;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(44px, 8.6vw, 104px);
+      line-height: .86;
+      letter-spacing: -5px;
+      text-transform: uppercase;
+      text-shadow: 0 0 24px rgba(43,231,255,.28), 0 8px 0 rgba(0,0,0,.12);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: clamp(28px, 4.5vw, 50px);
+      letter-spacing: -2px;
+    }
+
+    h3 { margin: 0 0 8px; font-size: 19px; }
+
+    .subtitle {
+      max-width: 720px;
+      margin: 18px 0 22px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 17px;
+    }
+
+    .buttonRow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    button, select, input { font: inherit; }
+
+    button, select {
+      border: 0;
+      border-radius: 17px;
+      padding: 13px 18px;
+      font-weight: 850;
+      color: #061026;
+      background: linear-gradient(135deg, var(--accent2), #ffffff);
+      cursor: pointer;
+      box-shadow: 0 14px 32px rgba(43,231,255,.22), inset 0 1px 0 rgba(255,255,255,.5);
+      transition: transform .14s ease, filter .14s ease, opacity .14s ease;
+    }
+
+    button:hover, select:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    button:active { transform: translateY(0); }
+
+    button.secondary, select.secondary {
+      color: var(--text);
+      background: rgba(255,255,255,.13);
+      border: 1px solid rgba(255,255,255,.22);
+      box-shadow: none;
+    }
+
+    button.warn { background: linear-gradient(135deg, var(--gold), #fff4c7); }
+
+    .demoBox {
+      min-height: 280px;
+      border-radius: 28px;
+      border: 1px solid rgba(255,255,255,.20);
+      background:
+        radial-gradient(circle at 30% 22%, rgba(255,255,255,.45), transparent 13%),
+        radial-gradient(circle at 75% 35%, rgba(255,255,255,.25), transparent 17%),
+        linear-gradient(180deg, rgba(91,207,255,.34), rgba(255,255,255,.08));
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .demoGround {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 42px;
+      height: 10px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.72), transparent);
+    }
+
+    .demoCharacter {
+      width: 76px;
+      height: 76px;
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at 32% 25%, rgba(255,255,255,.88), transparent 18%),
+        linear-gradient(135deg, var(--accent3), var(--accent), #1f1a6b);
+      border: 3px solid rgba(255,255,255,.92);
+      box-shadow:
+        0 0 34px rgba(255,255,255,.28),
+        0 18px 26px rgba(0,0,0,.20),
+        inset -14px -16px 0 rgba(0,0,0,.16),
+        inset 10px 8px 0 rgba(255,255,255,.20);
+      animation: demoBounce 1s cubic-bezier(.25,.8,.3,1.25) infinite;
+      position: relative;
+    }
+
+    .demoCharacter::before,
+    .demoCharacter::after {
+      content: "";
+      position: absolute;
+      top: 26px;
+      width: 10px;
+      height: 12px;
+      border-radius: 50%;
+      background: #061026;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.35);
+    }
+
+    .demoCharacter::before { left: 21px; }
+    .demoCharacter::after { right: 21px; }
+
+    @keyframes demoBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-34px) rotate(12deg); }
+    }
+
+    .keys {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    kbd {
+      padding: 8px 11px;
+      border-radius: 11px;
+      color: #061026;
+      background: #ffffff;
+      font-weight: 950;
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,.18);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .tile {
+      min-height: 136px;
+      padding: 16px;
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.17);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.13), rgba(255,255,255,.07)),
+        radial-gradient(circle at top right, rgba(43,231,255,.10), transparent 45%);
+      cursor: pointer;
+      transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tile:hover {
+      transform: translateY(-3px);
+      background: rgba(255,255,255,.17);
+    }
+
+    .tile.locked { opacity: .45; cursor: not-allowed; }
+    .tile.selected {
+      outline: 2px solid var(--accent2);
+      box-shadow: 0 0 0 6px rgba(43,231,255,.14), 0 20px 48px rgba(0,0,0,.18);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 8px 6px 0 0;
+      padding: 7px 10px;
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255,255,255,.14);
+      font-size: 13px;
+      font-weight: 850;
+    }
+
+    .miniPanel {
+      padding: 18px;
+      border-radius: 23px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.10);
+    }
+
+    .settingRows {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+      font-weight: 760;
+    }
+
+    input[type="color"] {
+      width: 68px;
+      height: 46px;
+      padding: 0;
+      border: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent2);
+    }
+
+    select {
+      width: 100%;
+      color: #061026;
+      appearance: none;
+    }
+
+    .small {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.48;
+    }
+
+    .hud {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 5;
+      display: none;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: start;
+      pointer-events: none;
+    }
+
+    .hud.active { display: grid; }
+
+    .hudBox {
+      width: min(820px, 72vw);
+      padding: 13px 15px;
+      border-radius: 19px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(3, 8, 22, .58);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 16px 38px rgba(0,0,0,.22);
+    }
+
+    .hudText {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .progressTrack {
+      height: 11px;
+      margin-top: 9px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,.16);
+    }
+
+    .progressBar {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent2), var(--accent), #fff);
+      transition: width .08s linear;
+      box-shadow: 0 0 18px rgba(43,231,255,.45);
+    }
+
+    .hudButtons {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hudButtons button {
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 13px;
+    }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 90px;
+      transform: translateX(-50%) translateY(-12px);
+      z-index: 30;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      padding: 13px 16px;
+      border-radius: 18px;
+      text-align: center;
+      color: #fff;
+      font-weight: 850;
+      pointer-events: none;
+      opacity: 0;
+      background: rgba(4, 11, 30, .86);
+      border: 1px solid rgba(255,255,255,.20);
+      box-shadow: 0 18px 48px rgba(0,0,0,.30);
+      backdrop-filter: blur(12px);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .rewardBanner {
+      margin: 16px 0;
+      padding: 18px;
+      border-radius: 22px;
+      border: 1px solid rgba(85,255,191,.35);
+      background: linear-gradient(135deg, rgba(85,255,191,.20), rgba(43,231,255,.14));
+    }
+
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; }
+      .card { padding: 20px; }
+      h1 { letter-spacing: -2px; }
+      .hud { grid-template-columns: 1fr; }
+      .hudBox { width: 100%; }
+      .hudButtons { justify-content: flex-end; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="gameShell">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="hud" class="hud">
+      <div class="hudBox">
+        <div class="hudText">
+          <span id="hudLevel">Nivel 1</span>
+          <span id="hudStats">0% · ★ 0 · x1</span>
+        </div>
+        <div class="progressTrack"><div id="progressBar" class="progressBar"></div></div>
+      </div>
+      <div class="hudButtons">
+        <button class="secondary" id="pauseBtn">Pausa</button>
+        <button class="secondary" id="restartBtn">Reiniciar</button>
+        <button class="secondary" id="exitBtn">Menú</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <section id="menuScreen" class="screen active">
+      <div class="card hero">
+        <div>
+          <h1>Sky Beat Dash 2.0</h1>
+          <p class="subtitle">
+            Corre por cielos en alta definición, esquiva pinchos 3D en grupos de uno o dos,
+            sigue el ritmo y desbloquea niveles, personajes, colores y recompensas.
+          </p>
+          <div class="buttonRow">
+            <button id="playBtn">Jugar nivel seleccionado</button>
+            <button class="secondary" id="levelsBtn">Niveles</button>
+            <button class="secondary" id="customBtn">Personajes y música</button>
+            <button class="secondary" id="howBtn">Controles</button>
+          </div>
+          <div class="keys">
+            <kbd>Espacio</kbd><kbd>W</kbd><kbd>↑</kbd><kbd>Clic</kbd><kbd>Tap</kbd><kbd>P</kbd>
+          </div>
+          <p class="small">
+            El canvas usa escala dinámica para verse nítido en pantallas HD, Retina y 4K.
+            La música incluida es original y se puede cambiar desde el menú.
+          </p>
+        </div>
+        <div class="demoBox">
+          <div class="demoCharacter" id="demoCharacter"></div>
+          <div class="demoGround"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="levelsScreen" class="screen">
+      <div class="card">
+        <div class="buttonRow" style="justify-content: space-between;">
+          <h2>Seleccionar nivel</h2>
+          <button class="secondary backMenu">Volver</button>
+        </div>
+        <p class="subtitle" style="margin-top:0;">
+          Hay más niveles, con dificultad progresiva, patrones variados y pinchos más separados.
+          Los obstáculos aparecen como uno o dos pinchos 3D, pero las secuencias se vuelven más técnicas.
+        </p>
+        <div id="levelGrid" class="grid"></div>
+      </div>
+    </section>
+
+    <section id="customScreen" class="screen">
+      <div class="card">
+        <div class="buttonRow" style="justify-content: space-between;">
+          <h2>Personajes, colores y música</h2>
+          <button class="secondary backMenu">Volver</button>
+        </div>
+
+        <div class="settingRows">
+          <div class="miniPanel">
+            <h3>Color personalizado</h3>
+            <label>
+              Color principal del personaje
+              <input id="manualColor" type="color" value="#7c5cff"/>
+            </label>
+            <p class="small">También puedes usar paletas desbloqueadas al completar niveles.</p>
+          </div>
+
+          <div class="miniPanel">
+            <h3>Música seleccionable</h3>
+            <label>
+              Pista del juego
+              <select id="trackSelect">
+                <option value="sky_pop_run.wav">Sky Pop Run · movida</option>
+                <option value="cloud_drum_dash.wav">Cloud Drum Dash · más percusión</option>
+                <option value="aurora_rock_jump.wav">Aurora Rock Jump · más fuerte</option>
+              </select>
+            </label>
+            <p class="small">Las pistas no usan canciones externas; son loops originales creados para el juego.</p>
+          </div>
+
+          <div class="miniPanel">
+            <h3>Volumen</h3>
+            <label>
+              Intensidad de audio
+              <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.72"/>
+            </label>
+            <label style="margin-top:10px;">
+              <input id="muteCheck" type="checkbox" style="width:18px;height:18px;">
+              Silenciar música
+            </label>
+          </div>
+        </div>
+
+        <h3 style="margin-top:18px;">Personajes desbloqueables</h3>
+        <div id="skinGrid" class="grid"></div>
+
+        <h3 style="margin-top:18px;">Paletas desbloqueables</h3>
+        <div id="colorGrid" class="grid"></div>
+      </div>
+    </section>
+
+    <section id="howScreen" class="screen">
+      <div class="card">
+        <div class="buttonRow" style="justify-content: space-between;">
+          <h2>Controles</h2>
+          <button class="secondary backMenu">Volver</button>
+        </div>
+        <div class="settingRows">
+          <div class="miniPanel">
+            <h3>Salto</h3>
+            <p class="small">Usa Espacio, W, flecha arriba, clic o tap. El personaje corre automáticamente.</p>
+          </div>
+          <div class="miniPanel">
+            <h3>Ritmo</h3>
+            <p class="small">Saltar cerca del beat sube el multiplicador. El juego no depende totalmente del ritmo, pero te ayuda a puntuar mejor.</p>
+          </div>
+          <div class="miniPanel">
+            <h3>Obstáculos</h3>
+            <p class="small">Los obstáculos son pinchos 3D de uno o dos cuerpos. La dificultad crece por altura, distancia, orden y timing.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="resultScreen" class="screen">
+      <div class="card">
+        <h2 id="resultTitle">Nivel completado</h2>
+        <div id="rewardText" class="rewardBanner"></div>
+        <p id="scoreText" class="subtitle" style="margin-top:0;"></p>
+        <div class="buttonRow">
+          <button id="nextLevelBtn">Siguiente nivel</button>
+          <button class="secondary" id="retryBtn">Reintentar</button>
+          <button class="secondary backMenu">Menú principal</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="gameOverScreen" class="screen">
+      <div class="card">
+        <h2>Intento fallido</h2>
+        <p id="gameOverText" class="subtitle"></p>
+        <div class="buttonRow">
+          <button id="tryAgainBtn">Reintentar</button>
+          <button class="secondary backMenu">Menú principal</button>
+        </div>
+      </div>
+    </section>
+
+    <audio id="music" src="sky_pop_run.wav" loop preload="auto"></audio>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d", { alpha: true });
+  const music = document.getElementById("music");
+
+  const ui = {
+    hud: document.getElementById("hud"),
+    hudLevel: document.getElementById("hudLevel"),
+    hudStats: document.getElementById("hudStats"),
+    progressBar: document.getElementById("progressBar"),
+    toast: document.getElementById("toast"),
+    demoCharacter: document.getElementById("demoCharacter"),
+    manualColor: document.getElementById("manualColor"),
+    volumeSlider: document.getElementById("volumeSlider"),
+    muteCheck: document.getElementById("muteCheck"),
+    trackSelect: document.getElementById("trackSelect")
+  };
+
+  const screens = {
+    menu: document.getElementById("menuScreen"),
+    levels: document.getElementById("levelsScreen"),
+    custom: document.getElementById("customScreen"),
+    how: document.getElementById("howScreen"),
+    result: document.getElementById("resultScreen"),
+    over: document.getElementById("gameOverScreen")
+  };
+
+  const tracks = {
+    "sky_pop_run.wav": { name: "Sky Pop Run", bpm: 132 },
+    "cloud_drum_dash.wav": { name: "Cloud Drum Dash", bpm: 138 },
+    "aurora_rock_jump.wav": { name: "Aurora Rock Jump", bpm: 128 }
+  };
+
+  const colors = {
+    violet: { name: "Violeta Cielo", value: "#7c5cff", reward: 1 },
+    cyan: { name: "Azul Nube", value: "#2be7ff", reward: 2 },
+    coral: { name: "Coral Amanecer", value: "#ff7369", reward: 3 },
+    mint: { name: "Menta Aurora", value: "#55ffbf", reward: 4 },
+    gold: { name: "Oro Solar", value: "#ffd166", reward: 5 },
+    ruby: { name: "Rubí Beat", value: "#ff4a72", reward: 6 },
+    ice: { name: "Hielo 4K", value: "#b7f7ff", reward: 7 },
+    cosmic: { name: "Cosmos", value: "#b45cff", reward: 8 }
+  };
+
+  const skins = {
+    cube: { name: "Cuadrito HD", desc: "Bordes suaves, brillo y cara animada.", reward: 1 },
+    prism: { name: "Prisma", desc: "Forma cristalina para niveles de cielo.", reward: 2 },
+    pilot: { name: "Piloto Nube", desc: "Personaje con gafas y estilo aventurero.", reward: 3 },
+    comet: { name: "Cometa", desc: "Deja una estela luminosa al correr.", reward: 4 },
+    fox: { name: "Zorrito Celeste", desc: "Más expresivo y divertido.", reward: 5 },
+    crown: { name: "Cuadro Corona", desc: "Recompensa de niveles altos.", reward: 6 },
+    nebula: { name: "Nebulín", desc: "Personaje final con aura espacial.", reward: 7 }
+  };
+
+  const levels = [
+    {
+      id: 1, name: "Amanecer en las Nubes", difficulty: "Fácil+", speed: 6.15, length: 7600,
+      reward: { color: "cyan", skin: "prism" }, sky: ["#80dcff","#b5efff","#f9fdff"], ground: "#83dfff",
+      spikes: [[900,1,"floor"], [1680,1,"floor"], [2470,2,"floor"], [3440,1,"floor"], [4280,2,"floor"], [5250,1,"low"], [6200,2,"floor"], [7000,1,"floor"]],
+      stars: [1280, 3030, 4900, 6620]
+    },
+    {
+      id: 2, name: "Ruta de Globos", difficulty: "Medio", speed: 6.55, length: 8800,
+      reward: { color: "coral", skin: "pilot" }, sky: ["#60cfff","#98dcff","#fff2d6"], ground: "#7dd5ff",
+      spikes: [[850,1,"floor"], [1560,2,"floor"], [2520,1,"tall"], [3480,2,"floor"], [4460,1,"low"], [5400,2,"tall"], [6450,1,"floor"], [7240,2,"floor"], [8150,1,"low"]],
+      stars: [1180, 3120, 4820, 6120, 7860]
+    },
+    {
+      id: 3, name: "Atardecer Coral", difficulty: "Medio+", speed: 6.95, length: 10100,
+      reward: { color: "mint", skin: "comet" }, sky: ["#ff7b62","#ffc06b","#3453a4"], ground: "#ffbf73",
+      spikes: [[820,2,"floor"], [1780,1,"tall"], [2720,2,"floor"], [3660,1,"low"], [4620,2,"tall"], [5660,1,"floor"], [6500,2,"floor"], [7440,1,"low"], [8420,2,"tall"], [9400,1,"floor"]],
+      stars: [1320, 3060, 5140, 7020, 8880, 9750]
+    },
+    {
+      id: 4, name: "Templo del Viento", difficulty: "Difícil", speed: 7.25, length: 11200,
+      reward: { color: "gold", skin: "fox" }, sky: ["#2951aa","#5ec8ff","#f2fbff"], ground: "#8ae1ff",
+      spikes: [[780,1,"floor"], [1480,2,"tall"], [2380,1,"low"], [3220,2,"floor"], [4140,1,"tall"], [5060,2,"floor"], [5960,1,"low"], [6820,2,"tall"], [7800,1,"floor"], [8620,2,"floor"], [9640,1,"low"], [10400,2,"tall"]],
+      stars: [1080, 2880, 4550, 6320, 8260, 10100]
+    },
+    {
+      id: 5, name: "Tormenta Luminosa", difficulty: "Difícil+", speed: 7.45, length: 12400,
+      reward: { color: "ruby", skin: "crown" }, sky: ["#071a45","#283d8e","#2be7ff"], ground: "#597aff",
+      spikes: [[820,2,"floor"], [1620,1,"tall"], [2400,2,"low"], [3300,1,"floor"], [4180,2,"tall"], [5200,1,"low"], [6060,2,"floor"], [7040,1,"tall"], [7920,2,"floor"], [8920,1,"low"], [9800,2,"tall"], [10860,1,"floor"], [11700,2,"floor"]],
+      stars: [1220, 2840, 4680, 6500, 8360, 10360, 11920]
+    },
+    {
+      id: 6, name: "Aurora Vertical", difficulty: "Experto", speed: 7.75, length: 13600,
+      reward: { color: "ice", skin: "nebula" }, sky: ["#061026","#204874","#55ffbf"], ground: "#72ffe0",
+      spikes: [[760,1,"low"], [1400,2,"floor"], [2300,1,"tall"], [3100,2,"floor"], [4040,1,"low"], [4960,2,"tall"], [5960,1,"floor"], [6900,2,"low"], [7820,1,"tall"], [8720,2,"floor"], [9700,1,"low"], [10600,2,"tall"], [11680,1,"floor"], [12600,2,"floor"]],
+      stars: [1050, 2700, 4380, 6120, 7680, 9400, 11100, 12900]
+    },
+    {
+      id: 7, name: "Cañón Celeste", difficulty: "Experto+", speed: 7.95, length: 14800,
+      reward: { color: "cosmic", skin: "nebula" }, sky: ["#281652","#4d2f91","#b7f7ff"], ground: "#8aa5ff",
+      spikes: [[800,2,"floor"], [1650,1,"low"], [2520,2,"tall"], [3480,1,"floor"], [4380,2,"floor"], [5280,1,"tall"], [6220,2,"low"], [7160,1,"floor"], [8100,2,"tall"], [9100,1,"low"], [10040,2,"floor"], [11040,1,"tall"], [12060,2,"floor"], [13020,1,"low"], [13900,2,"tall"]],
+      stars: [1280, 3020, 4820, 6660, 8480, 10300, 12150, 14200]
+    },
+    {
+      id: 8, name: "Cielo Final 4K", difficulty: "Maestro", speed: 8.15, length: 16000,
+      reward: { color: "cosmic", skin: "nebula" }, sky: ["#040917","#182966","#ff7ee5"], ground: "#b45cff",
+      spikes: [[740,1,"floor"], [1520,2,"tall"], [2420,1,"low"], [3320,2,"floor"], [4250,1,"tall"], [5160,2,"low"], [6060,1,"floor"], [6960,2,"tall"], [7900,1,"low"], [8840,2,"floor"], [9800,1,"tall"], [10760,2,"low"], [11720,1,"floor"], [12680,2,"tall"], [13680,1,"low"], [14600,2,"floor"], [15440,1,"tall"]],
+      stars: [1160, 2920, 4700, 6500, 8320, 10100, 11920, 13700, 15300]
+    }
+  ];
+
+  const defaultSave = {
+    unlockedLevels: 1,
+    completed: [],
+    bestScores: {},
+    selectedLevel: 1,
+    selectedSkin: "cube",
+    selectedColor: "violet",
+    customColor: "#7c5cff",
+    unlockedSkins: ["cube"],
+    unlockedColors: ["violet"],
+    selectedTrack: "sky_pop_run.wav",
+    volume: .72,
+    muted: false,
+    quality: "auto"
+  };
+
+  const storageKey = "skyBeatDash_v2_save";
+  let save = loadSave();
+
+  let game = {
+    mode: "menu",
+    running: false,
+    paused: false,
+    level: levels[0],
+    player: null,
+    distance: 0,
+    time: 0,
+    last: 0,
+    score: 0,
+    stars: 0,
+    combo: 1,
+    beatGlow: 0,
+    lastBeat: -1,
+    clouds: [],
+    parallax: [],
+    particles: [],
+    obstacles: [],
+    starItems: []
+  };
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return structuredClone(defaultSave);
+      const parsed = JSON.parse(raw);
+      return { ...structuredClone(defaultSave), ...parsed };
+    } catch {
+      return structuredClone(defaultSave);
+    }
+  }
+
+  function writeSave() {
+    localStorage.setItem(storageKey, JSON.stringify(save));
+  }
+
+  function dpr() {
+    return Math.min(4, Math.max(1, window.devicePixelRatio || 1));
+  }
+
+  function resize() {
+    const ratio = dpr();
+    canvas.width = Math.round(window.innerWidth * ratio);
+    canvas.height = Math.round(window.innerHeight * ratio);
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+
+  function showScreen(name) {
+    Object.values(screens).forEach(s => s.classList.remove("active"));
+    ui.hud.classList.toggle("active", name === "game");
+    if (screens[name]) screens[name].classList.add("active");
+  }
+
+  function hideScreens() {
+    Object.values(screens).forEach(s => s.classList.remove("active"));
+    ui.hud.classList.add("active");
+  }
+
+  function toast(message, ms = 1450) {
+    ui.toast.textContent = message;
+    ui.toast.classList.add("show");
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => ui.toast.classList.remove("show"), ms);
+  }
+
+  function accent() {
+    return save.selectedColor === "custom" ? save.customColor : colors[save.selectedColor]?.value || "#7c5cff";
+  }
+
+  function applyAccent() {
+    const c = accent();
+    document.documentElement.style.setProperty("--accent", c);
+    ui.demoCharacter.style.background =
+      `radial-gradient(circle at 32% 25%, rgba(255,255,255,.9), transparent 18%), linear-gradient(135deg, #fff, ${c}, #1f1a6b)`;
+  }
+
+  function groundY() {
+    return Math.max(390, Math.round(window.innerHeight * .765));
+  }
+
+  function buildEntities(level) {
+    const g = groundY();
+    const obstacles = [];
+    for (const [worldX, count, variant] of level.spikes) {
+      for (let i = 0; i < count; i++) {
+        const gap = 50;
+        const x = worldX + i * gap;
+        let w = variant === "tall" ? 48 : 44;
+        let h = variant === "tall" ? 72 : variant === "low" ? 46 : 58;
+        let y = g;
+        obstacles.push({
+          type: "spike3d",
+          x, y, w, h,
+          variant,
+          hit: false,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    const starItems = level.stars.map((x, i) => ({
+      x,
+      y: g - 112 - (i % 3) * 18,
+      r: 14,
+      taken: false,
+      spin: i * .9
+    }));
+
+    return { obstacles, starItems };
+  }
+
+  function makePlayer() {
+    const size = 42;
+    return {
+      x: 128,
+      y: groundY() - size,
+      w: size,
+      h: size,
+      vy: 0,
+      angle: 0,
+      grounded: true,
+      coyote: 0,
+      blink: 0
+    };
+  }
+
+  function makeClouds(level) {
+    const arr = [];
+    for (let i = 0; i < 20; i++) {
+      arr.push({
+        x: Math.random() * window.innerWidth,
+        y: 42 + Math.random() * window.innerHeight * .43,
+        s: 42 + Math.random() * 100,
+        v: .16 + Math.random() * .45,
+        a: .16 + Math.random() * .22
+      });
+    }
+    return arr;
+  }
+
+  function makeParallax() {
+    const arr = [];
+    for (let i = 0; i < 12; i++) {
+      arr.push({
+        x: i * 220 + Math.random() * 80,
+        y: groundY() - 130 - Math.random() * 90,
+        w: 120 + Math.random() * 100,
+        h: 70 + Math.random() * 80,
+        a: .08 + Math.random() * .10
+      });
+    }
+    return arr;
+  }
+
+  async function startLevel(id = save.selectedLevel) {
+    const level = levels.find(l => l.id === id) || levels[0];
+    if (level.id > save.unlockedLevels) {
+      toast("Completa el nivel anterior para desbloquearlo.");
+      return;
+    }
+
+    hideScreens();
+
+    const entities = buildEntities(level);
+    game = {
+      mode: "game",
+      running: true,
+      paused: false,
+      level,
+      player: makePlayer(),
+      distance: 0,
+      time: 0,
+      last: performance.now(),
+      score: 0,
+      stars: 0,
+      combo: 1,
+      beatGlow: 0,
+      lastBeat: -1,
+      clouds: makeClouds(level),
+      parallax: makeParallax(),
+      particles: [],
+      obstacles: entities.obstacles,
+      starItems: entities.starItems
+    };
+
+    save.selectedLevel = level.id;
+    writeSave();
+    renderLevelCards();
+
+    ui.hudLevel.textContent = `Nivel ${level.id}: ${level.name}`;
+    ui.progressBar.style.width = "0%";
+    ui.hudStats.textContent = `0% · ★ 0 · x1`;
+
+    music.src = save.selectedTrack;
+    music.loop = true;
+    music.volume = save.volume;
+    music.muted = save.muted;
+    music.currentTime = 0;
+
+    try {
+      await music.play();
+    } catch {
+      toast("Toca la pantalla o presiona una tecla para activar el audio.");
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function stopGame() {
+    game.running = false;
+    game.paused = false;
+    ui.hud.classList.remove("active");
+    music.pause();
+  }
+
+  function loop(now) {
+    if (!game.running || game.paused) return;
+    const dt = Math.min(.033, (now - game.last) / 1000);
+    game.last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function update(dt) {
+    const p = game.player;
+    const lvl = game.level;
+    const scale = dt * 60;
+    const g = groundY();
+
+    game.time += dt;
+    game.distance += lvl.speed * scale;
+    game.score += lvl.speed * scale * .24 * game.combo;
+
+    const bpm = tracks[save.selectedTrack]?.bpm || 132;
+    const beatInterval = 60 / bpm;
+    const beatIndex = Math.floor(music.currentTime / beatInterval);
+    if (beatIndex !== game.lastBeat) {
+      game.lastBeat = beatIndex;
+      game.beatGlow = Math.min(1, game.beatGlow + .55);
+      beatParticles();
+    }
+    game.beatGlow = Math.max(0, game.beatGlow - dt * 2.25);
+
+    p.vy += .82 * scale;
+    p.y += p.vy * scale;
+    p.angle += p.grounded ? 0 : .125 * scale;
+    p.blink = Math.max(0, p.blink - dt);
+
+    if (p.y + p.h >= g) {
+      p.y = g - p.h;
+      p.vy = 0;
+      p.grounded = true;
+      p.coyote = .075;
+      p.angle = Math.round(p.angle / (Math.PI / 2)) * (Math.PI / 2);
+    } else {
+      p.grounded = false;
+      p.coyote = Math.max(0, p.coyote - dt);
+    }
+
+    for (const c of game.clouds) {
+      c.x -= c.v * scale;
+      if (c.x + c.s * 2 < -20) {
+        c.x = window.innerWidth + c.s + Math.random() * 160;
+        c.y = 42 + Math.random() * window.innerHeight * .43;
+      }
+    }
+
+    for (const m of game.parallax) {
+      m.x -= (lvl.speed * .10) * scale;
+      if (m.x + m.w < -80) {
+        m.x = window.innerWidth + Math.random() * 200;
+        m.y = groundY() - 130 - Math.random() * 90;
+      }
+    }
+
+    updateParticles(dt);
+
+    for (const s of game.starItems) {
+      s.spin += dt * 6;
+      const sx = worldToScreen(s.x);
+      if (!s.taken && circleRect(sx, s.y, s.r, p)) {
+        s.taken = true;
+        game.stars++;
+        game.score += 320 * game.combo;
+        burst(sx, s.y, 28, "#ffd166");
+        p.blink = .16;
+      }
+    }
+
+    for (const obs of game.obstacles) {
+      const sx = worldToScreen(obs.x);
+      if (sx < -120 || sx > window.innerWidth + 160) continue;
+
+      const box = spikeHitbox(obs, sx);
+      if (rects(p, box)) {
+        burst(p.x + p.w / 2, p.y + p.h / 2, 34, "#ff4a72");
+        gameOver();
+        return;
+      }
+
+      if (!obs.hit && sx + obs.w < p.x) {
+        obs.hit = true;
+        game.score += 140 * game.combo;
+      }
+    }
+
+    const percent = Math.min(100, Math.floor(game.distance / lvl.length * 100));
+    ui.progressBar.style.width = `${percent}%`;
+    ui.hudStats.textContent = `${percent}% · ★ ${game.stars}/${game.starItems.length} · x${game.combo}`;
+
+    if (game.distance >= lvl.length) finishLevel();
+  }
+
+  function jump() {
+    if (game.mode !== "game" || !game.running) return;
+
+    if (game.paused) {
+      togglePause(false);
+      return;
+    }
+
+    const p = game.player;
+    if (!(p.grounded || p.coyote > 0)) return;
+
+    const bpm = tracks[save.selectedTrack]?.bpm || 132;
+    const interval = 60 / bpm;
+    const beatPos = music.currentTime % interval;
+    const diff = Math.min(beatPos, interval - beatPos);
+    const onBeat = diff < .11;
+
+    p.vy = -16.35;
+    p.grounded = false;
+    p.coyote = 0;
+    p.blink = .18;
+    burst(p.x + p.w * .5, p.y + p.h, onBeat ? 22 : 12, onBeat ? "#ffffff" : accent());
+
+    if (onBeat) {
+      game.combo = Math.min(8, game.combo + 1);
+      game.score += 65 * game.combo;
+      game.beatGlow = 1;
+      toast(`¡Beat perfecto! x${game.combo}`, 560);
+    } else {
+      game.combo = Math.max(1, game.combo - 1);
+    }
+
+    music.play().catch(() => {});
+  }
+
+  function togglePause(force) {
+    if (game.mode !== "game" || !game.running) return;
+    game.paused = typeof force === "boolean" ? force : !game.paused;
+    document.getElementById("pauseBtn").textContent = game.paused ? "Continuar" : "Pausa";
+    if (game.paused) {
+      music.pause();
+      toast("Pausa");
+      draw();
+      drawPauseOverlay();
+    } else {
+      game.last = performance.now();
+      music.play().catch(() => {});
+      requestAnimationFrame(loop);
+    }
+  }
+
+  function finishLevel() {
+    const lvl = game.level;
+    const finalScore = Math.round(game.score + game.stars * 260 + lvl.id * 620);
+    stopGame();
+
+    save.bestScores[lvl.id] = Math.max(save.bestScores[lvl.id] || 0, finalScore);
+    if (!save.completed.includes(lvl.id)) save.completed.push(lvl.id);
+    if (lvl.id < levels.length) save.unlockedLevels = Math.max(save.unlockedLevels, lvl.id + 1);
+
+    const rewards = [];
+    if (lvl.reward?.color && !save.unlockedColors.includes(lvl.reward.color)) {
+      save.unlockedColors.push(lvl.reward.color);
+      rewards.push(`Paleta desbloqueada: ${colors[lvl.reward.color].name}`);
+    }
+    if (lvl.reward?.skin && !save.unlockedSkins.includes(lvl.reward.skin)) {
+      save.unlockedSkins.push(lvl.reward.skin);
+      rewards.push(`Personaje desbloqueado: ${skins[lvl.reward.skin].name}`);
+    }
+    if (!rewards.length) rewards.push("Recompensa: progreso guardado y bonificación de puntuación.");
+
+    writeSave();
+    renderAll();
+
+    document.getElementById("resultTitle").textContent = `¡Nivel ${lvl.id} completado!`;
+    document.getElementById("rewardText").innerHTML = `<strong>Recompensa:</strong><br>${rewards.join("<br>")}`;
+    document.getElementById("scoreText").textContent =
+      `Puntaje: ${finalScore} · Estrellas: ${game.stars}/${game.starItems.length} · Mejor marca: ${save.bestScores[lvl.id]}`;
+
+    const nextBtn = document.getElementById("nextLevelBtn");
+    nextBtn.style.display = lvl.id < levels.length ? "inline-flex" : "none";
+    nextBtn.onclick = () => startLevel(lvl.id + 1);
+
+    showScreen("result");
+  }
+
+  function gameOver() {
+    const percent = Math.floor(game.distance / game.level.length * 100);
+    const lvl = game.level;
+    stopGame();
+    document.getElementById("gameOverText").textContent =
+      `Llegaste al ${percent}% del nivel ${lvl.id}. Los pinchos están más separados, pero el timing cambia por altura y secuencia.`;
+    showScreen("over");
+  }
+
+  function draw() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const lvl = game.level || levels[0];
+
+    drawSky(lvl, w, h);
+    drawParallax();
+    drawClouds();
+    drawGround(lvl, w, h);
+    drawItems();
+    drawPlayer();
+    drawParticles();
+  }
+
+  function drawSky(lvl, w, h) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, lvl.sky[0]);
+    g.addColorStop(.55, lvl.sky[1]);
+    g.addColorStop(1, lvl.sky[2]);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.globalAlpha = .16 + game.beatGlow * .12;
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 90; i++) {
+      const x = (i * 157 + game.time * 11) % (w + 20);
+      const y = (i * 83) % Math.max(220, h * .58);
+      const r = 1 + (i % 4) * .65;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    const sunX = w * .78, sunY = h * .17;
+    const pulse = game.beatGlow * 12;
+    const rg = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 95 + pulse);
+    rg.addColorStop(0, "rgba(255,255,255,.75)");
+    rg.addColorStop(.28, "rgba(255,255,255,.24)");
+    rg.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 98 + pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.globalAlpha = .20 + game.beatGlow * .18;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2 + game.time * .08;
+      ctx.beginPath();
+      ctx.moveTo(sunX + Math.cos(a) * 66, sunY + Math.sin(a) * 66);
+      ctx.lineTo(sunX + Math.cos(a) * (92 + pulse), sunY + Math.sin(a) * (92 + pulse));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawParallax() {
+    ctx.save();
+    for (const m of game.parallax) {
+      ctx.globalAlpha = m.a;
+      const grad = ctx.createLinearGradient(m.x, m.y, m.x + m.w, m.y + m.h);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(1, "#2be7ff");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y + m.h);
+      ctx.lineTo(m.x + m.w * .28, m.y + m.h * .25);
+      ctx.lineTo(m.x + m.w * .55, m.y + m.h * .72);
+      ctx.lineTo(m.x + m.w * .78, m.y);
+      ctx.lineTo(m.x + m.w, m.y + m.h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawClouds() {
+    ctx.save();
+    for (const c of game.clouds) {
+      ctx.globalAlpha = c.a;
+      ctx.fillStyle = "#fff";
+      cloud(c.x, c.y, c.s);
+    }
+    ctx.restore();
+  }
+
+  function cloud(x, y, s) {
+    ctx.beginPath();
+    ctx.arc(x, y, s*.30, 0, Math.PI*2);
+    ctx.arc(x + s*.34, y - s*.18, s*.39, 0, Math.PI*2);
+    ctx.arc(x + s*.76, y, s*.32, 0, Math.PI*2);
+    ctx.rect(x - s*.05, y, s*.92, s*.26);
+    ctx.fill();
+  }
+
+  function drawGround(lvl, w, h) {
+    const gY = groundY();
+    ctx.save();
+
+    const main = ctx.createLinearGradient(0, gY, 0, h);
+    main.addColorStop(0, lvl.ground);
+    main.addColorStop(.45, "#22316e");
+    main.addColorStop(1, "#071022");
+    ctx.fillStyle = main;
+    ctx.fillRect(0, gY, w, h - gY);
+
+    ctx.shadowColor = "rgba(255,255,255,.55)";
+    ctx.shadowBlur = 18 + game.beatGlow * 18;
+    ctx.strokeStyle = "rgba(255,255,255,.82)";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(0, gY + 2);
+    ctx.lineTo(w, gY + 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.globalAlpha = .28;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.4;
+    const grid = 82;
+    const off = -(game.distance * .9 % grid);
+    for (let x = off; x < w + grid; x += grid) {
+      ctx.beginPath();
+      ctx.moveTo(x, gY + 24);
+      ctx.lineTo(x + 50, h);
+      ctx.stroke();
+    }
+    for (let y = gY + 45; y < h; y += 42) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawItems() {
+    for (const s of game.starItems) {
+      if (s.taken) continue;
+      const x = worldToScreen(s.x);
+      if (x < -80 || x > window.innerWidth + 80) continue;
+      drawStarItem(x, s.y, s.r, s.spin);
+    }
+
+    for (const obs of game.obstacles) {
+      const x = worldToScreen(obs.x);
+      if (x < -130 || x > window.innerWidth + 160) continue;
+      drawSpike3D(x, obs.y, obs.w, obs.h, obs.variant, obs.phase);
+    }
+  }
+
+  function drawStarItem(x, y, r, spin) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(spin);
+    ctx.shadowColor = "#ffd166";
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = "#ffd166";
+    ctx.strokeStyle = "#fff8c9";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rr = i % 2 === 0 ? r : r * .45;
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSpike3D(x, baseY, w, h, variant, phase) {
+    const glow = game.beatGlow;
+    const depth = variant === "tall" ? 14 : 11;
+    const topX = x + w / 2;
+    const topY = baseY - h;
+    const right = x + w;
+    const back = x + depth;
+
+    ctx.save();
+    ctx.shadowColor = "rgba(255,74,114,.50)";
+    ctx.shadowBlur = 14 + glow * 12;
+
+    // Back side for 3D depth.
+    ctx.fillStyle = "#8b1d52";
+    ctx.beginPath();
+    ctx.moveTo(back, baseY - depth);
+    ctx.lineTo(topX + depth, topY - depth);
+    ctx.lineTo(right + depth, baseY - depth);
+    ctx.closePath();
+    ctx.fill();
+
+    // Main face.
+    const grad = ctx.createLinearGradient(x, topY, right, baseY);
+    grad.addColorStop(0, "#ffe1ea");
+    grad.addColorStop(.22, "#ff6389");
+    grad.addColorStop(.65, "#d91e65");
+    grad.addColorStop(1, "#650d3b");
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = "rgba(255,255,255,.92)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(x, baseY);
+    ctx.lineTo(topX, topY);
+    ctx.lineTo(right, baseY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Side face.
+    ctx.fillStyle = "rgba(80, 5, 46, .64)";
+    ctx.beginPath();
+    ctx.moveTo(right, baseY);
+    ctx.lineTo(topX, topY);
+    ctx.lineTo(topX + depth, topY - depth);
+    ctx.lineTo(right + depth, baseY - depth);
+    ctx.closePath();
+    ctx.fill();
+
+    // Highlight.
+    ctx.strokeStyle = "rgba(255,255,255,.58)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(topX - w*.18, baseY - h*.30);
+    ctx.lineTo(topX, topY + h*.18);
+    ctx.stroke();
+
+    // Base shadow.
+    ctx.globalAlpha = .28;
+    ctx.fillStyle = "#061026";
+    ctx.beginPath();
+    ctx.ellipse(x + w*.58, baseY + 5, w*.64, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawPlayer() {
+    const p = game.player;
+    const c = accent();
+    const skin = save.selectedSkin;
+
+    // Trail for selected skins.
+    if (["comet", "nebula"].includes(skin)) {
+      ctx.save();
+      ctx.globalAlpha = .26;
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(p.x - 13 * i, p.y + p.h * .55 + Math.sin(game.time * 10 + i) * 3, 12 - i * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(p.x + p.w/2, p.y + p.h/2);
+    ctx.rotate(p.angle);
+    ctx.shadowColor = c;
+    ctx.shadowBlur = 18 + game.beatGlow * 18 + p.blink * 45;
+    ctx.strokeStyle = "rgba(255,255,255,.94)";
+    ctx.lineWidth = 3;
+
+    if (skin === "prism") drawPrism(p, c);
+    else if (skin === "pilot") drawPilot(p, c);
+    else if (skin === "comet") drawComet(p, c);
+    else if (skin === "fox") drawFox(p, c);
+    else if (skin === "crown") drawCrown(p, c);
+    else if (skin === "nebula") drawNebula(p, c);
+    else drawCube(p, c);
+
+    ctx.restore();
+  }
+
+  function face(size, mood = "smile") {
+    ctx.fillStyle = "#061026";
+    ctx.beginPath();
+    ctx.arc(-size*.18, -size*.08, 3.7, 0, Math.PI*2);
+    ctx.arc(size*.18, -size*.08, 3.7, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = "#061026";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    if (mood === "focus") {
+      ctx.moveTo(-size*.14, size*.18);
+      ctx.lineTo(size*.14, size*.18);
+    } else {
+      ctx.arc(0, size*.08, size*.14, 0, Math.PI);
+    }
+    ctx.stroke();
+  }
+
+  function drawCube(p, c) {
+    const g = ctx.createLinearGradient(-p.w/2, -p.h/2, p.w/2, p.h/2);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(.18, c);
+    g.addColorStop(1, "#171353");
+    ctx.fillStyle = g;
+    roundRect(-p.w/2, -p.h/2, p.w, p.h, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.22)";
+    roundRect(-p.w/2 + 6, -p.h/2 + 6, p.w*.46, p.h*.22, 7);
+    ctx.fill();
+    face(p.w);
+  }
+
+  function drawPrism(p, c) {
+    const g = ctx.createLinearGradient(-p.w/2, -p.h/2, p.w/2, p.h/2);
+    g.addColorStop(0, "#fff");
+    g.addColorStop(.45, c);
+    g.addColorStop(1, "#051232");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, -p.h*.62);
+    ctx.lineTo(p.w*.54, -p.h*.12);
+    ctx.lineTo(p.w*.40, p.h*.48);
+    ctx.lineTo(-p.w*.40, p.h*.48);
+    ctx.lineTo(-p.w*.54, -p.h*.12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    face(p.w*.9);
+  }
+
+  function drawPilot(p, c) {
+    drawCube(p, c);
+    ctx.strokeStyle = "#061026";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(-p.w*.19, -p.h*.09, 7, 0, Math.PI*2);
+    ctx.arc(p.w*.19, -p.h*.09, 7, 0, Math.PI*2);
+    ctx.moveTo(-p.w*.10, -p.h*.09);
+    ctx.lineTo(p.w*.10, -p.h*.09);
+    ctx.stroke();
+    ctx.fillStyle = "#ffd166";
+    ctx.beginPath();
+    ctx.moveTo(-p.w*.35, -p.h*.52);
+    ctx.lineTo(p.w*.05, -p.h*.70);
+    ctx.lineTo(p.w*.35, -p.h*.52);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawComet(p, c) {
+    const g = ctx.createLinearGradient(-p.w*.55, -p.h*.45, p.w*.55, p.h*.45);
+    g.addColorStop(0, "#fff");
+    g.addColorStop(.35, c);
+    g.addColorStop(1, "#061026");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-p.w*.56, p.h*.42);
+    ctx.lineTo(p.w*.62, 0);
+    ctx.lineTo(-p.w*.56, -p.h*.42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    face(p.w*.72, "focus");
+  }
+
+  function drawFox(p, c) {
+    drawCube(p, c);
+    ctx.fillStyle = "#ffbf73";
+    ctx.beginPath();
+    ctx.moveTo(-p.w*.50, -p.h*.38);
+    ctx.lineTo(-p.w*.25, -p.h*.72);
+    ctx.lineTo(-p.w*.08, -p.h*.38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(p.w*.50, -p.h*.38);
+    ctx.lineTo(p.w*.25, -p.h*.72);
+    ctx.lineTo(p.w*.08, -p.h*.38);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawCrown(p, c) {
+    drawCube(p, c);
+    ctx.fillStyle = "#ffd166";
+    ctx.strokeStyle = "#fff8c9";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-p.w*.34, -p.h*.48);
+    ctx.lineTo(-p.w*.18, -p.h*.78);
+    ctx.lineTo(0, -p.h*.50);
+    ctx.lineTo(p.w*.18, -p.h*.78);
+    ctx.lineTo(p.w*.34, -p.h*.48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function drawNebula(p, c) {
+    ctx.save();
+    ctx.globalAlpha = .5 + game.beatGlow*.2;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, p.w*.72, p.h*.36, game.time*1.2, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+    drawPrism(p, c);
+  }
+
+  function drawParticles() {
+    ctx.save();
+    for (const p of game.particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPauseOverlay() {
+    ctx.fillStyle = "rgba(3, 6, 16, .38)";
+    ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+    ctx.fillStyle = "#fff";
+    ctx.font = "950 56px system-ui";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PAUSA", window.innerWidth/2, window.innerHeight/2);
+  }
+
+  function menuBackground() {
+    if (game.mode === "game") return;
+    const w = window.innerWidth, h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#1e4d99");
+    g.addColorStop(.68, "#071022");
+    g.addColorStop(1, "#030610");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    const t = performance.now() / 1000;
+    ctx.save();
+    ctx.globalAlpha = .24;
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 22; i++) {
+      const s = 50 + (i % 5) * 18;
+      let x = (i * 165 - t * (16 + i % 4)) % (w + 200);
+      if (x < -140) x += w + 250;
+      const y = 55 + (i * 73) % (h * .55);
+      cloud(x, y, s);
+    }
+    ctx.restore();
+    requestAnimationFrame(menuBackground);
+  }
+
+  function burst(x, y, amount, color) {
+    for (let i = 0; i < amount; i++) {
+      game.particles.push({
+        x, y,
+        vx: (Math.random() - .5) * 8,
+        vy: -Math.random() * 6 - 1,
+        life: .52 + Math.random() * .38,
+        max: .90,
+        size: 2.7 + Math.random() * 4.5,
+        color
+      });
+    }
+  }
+
+  function beatParticles() {
+    for (let i = 0; i < 7; i++) {
+      game.particles.push({
+        x: Math.random() * window.innerWidth,
+        y: 80 + Math.random() * window.innerHeight * .34,
+        vx: -1.2 - Math.random() * 1.8,
+        vy: .3 + Math.random() * 1.1,
+        life: .58 + Math.random() * .25,
+        max: .86,
+        size: 2 + Math.random() * 3.5,
+        color: i % 2 ? accent() : "#ffffff"
+      });
+    }
+  }
+
+  function updateParticles(dt) {
+    for (const p of game.particles) {
+      p.x += p.vx * dt * 60;
+      p.y += p.vy * dt * 60;
+      p.vy += .18 * dt * 60;
+      p.life -= dt;
+    }
+    game.particles = game.particles.filter(p => p.life > 0);
+  }
+
+  function worldToScreen(x) {
+    return x - game.distance + 430;
+  }
+
+  function spikeHitbox(obs, sx) {
+    return {
+      x: sx + 9,
+      y: obs.y - obs.h + 13,
+      w: obs.w - 18,
+      h: obs.h - 13
+    };
+  }
+
+  function circleRect(cx, cy, r, rect) {
+    const x = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    const y = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+    const dx = cx - x, dy = cy - y;
+    return dx * dx + dy * dy <= r * r;
+  }
+
+  function rects(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function renderLevelCards() {
+    const grid = document.getElementById("levelGrid");
+    grid.innerHTML = "";
+    for (const lvl of levels) {
+      const unlocked = lvl.id <= save.unlockedLevels;
+      const selected = save.selectedLevel === lvl.id;
+      const done = save.completed.includes(lvl.id);
+      const card = document.createElement("div");
+      card.className = `tile ${unlocked ? "" : "locked"} ${selected ? "selected" : ""}`;
+      card.innerHTML = `
+        <h3>${unlocked ? "☁️" : "🔒"} Nivel ${lvl.id}: ${lvl.name}</h3>
+        <p class="small">${lvl.difficulty} · ${lvl.spikes.length} secuencias de pinchos · ${lvl.speed.toFixed(2)} velocidad</p>
+        <span class="pill">${done ? "Completado" : unlocked ? "Disponible" : "Bloqueado"}</span>
+        <span class="pill">Mejor: ${save.bestScores[lvl.id] || 0}</span>
+      `;
+      card.onclick = () => {
+        if (!unlocked) return toast("Ese nivel aún está bloqueado.");
+        save.selectedLevel = lvl.id;
+        writeSave();
+        renderLevelCards();
+        toast(`Nivel seleccionado: ${lvl.name}`);
+      };
+      grid.appendChild(card);
+    }
+  }
+
+  function renderSkinCards() {
+    const grid = document.getElementById("skinGrid");
+    grid.innerHTML = "";
+    for (const [key, s] of Object.entries(skins)) {
+      const unlocked = save.unlockedSkins.includes(key);
+      const selected = save.selectedSkin === key;
+      const card = document.createElement("div");
+      card.className = `tile ${unlocked ? "" : "locked"} ${selected ? "selected" : ""}`;
+      card.innerHTML = `
+        <h3>${unlocked ? "✨" : "🔒"} ${s.name}</h3>
+        <p class="small">${s.desc}</p>
+        <span class="pill">${unlocked ? "Disponible" : `Completa nivel ${Math.max(1, s.reward - 1)}`}</span>
+      `;
+      card.onclick = () => {
+        if (!unlocked) return toast("Ese personaje aún está bloqueado.");
+        save.selectedSkin = key;
+        writeSave();
+        renderSkinCards();
+        toast(`Personaje seleccionado: ${s.name}`);
+      };
+      grid.appendChild(card);
+    }
+  }
+
+  function renderColorCards() {
+    const grid = document.getElementById("colorGrid");
+    grid.innerHTML = "";
+
+    const custom = document.createElement("div");
+    custom.className = `tile ${save.selectedColor === "custom" ? "selected" : ""}`;
+    custom.innerHTML = `<h3>🎨 Color personalizado</h3><p class="small">Usa el color manual elegido arriba.</p><span class="pill">Libre</span>`;
+    custom.onclick = () => {
+      save.selectedColor = "custom";
+      writeSave();
+      renderColorCards();
+      applyAccent();
+      toast("Color personalizado activado.");
+    };
+    grid.appendChild(custom);
+
+    for (const [key, c] of Object.entries(colors)) {
+      const unlocked = save.unlockedColors.includes(key);
+      const selected = save.selectedColor === key;
+      const card = document.createElement("div");
+      card.className = `tile ${unlocked ? "" : "locked"} ${selected ? "selected" : ""}`;
+      card.innerHTML = `
+        <h3><span style="display:inline-block;width:15px;height:15px;border-radius:50%;background:${c.value};border:2px solid #fff;"></span> ${c.name}</h3>
+        <p class="small">Paleta visual para el personaje y efectos.</p>
+        <span class="pill">${unlocked ? "Disponible" : `Completa nivel ${Math.max(1, c.reward - 1)}`}</span>
+      `;
+      card.onclick = () => {
+        if (!unlocked) return toast("Esa paleta aún está bloqueada.");
+        save.selectedColor = key;
+        writeSave();
+        renderColorCards();
+        applyAccent();
+        toast(`Paleta seleccionada: ${c.name}`);
+      };
+      grid.appendChild(card);
+    }
+  }
+
+  function renderAll() {
+    renderLevelCards();
+    renderSkinCards();
+    renderColorCards();
+    ui.manualColor.value = save.customColor;
+    ui.volumeSlider.value = save.volume;
+    ui.muteCheck.checked = save.muted;
+    ui.trackSelect.value = save.selectedTrack;
+    applyAccent();
+  }
+
+  document.getElementById("playBtn").onclick = () => startLevel(save.selectedLevel);
+  document.getElementById("levelsBtn").onclick = () => showScreen("levels");
+  document.getElementById("customBtn").onclick = () => showScreen("custom");
+  document.getElementById("howBtn").onclick = () => showScreen("how");
+  document.getElementById("pauseBtn").onclick = () => togglePause();
+  document.getElementById("restartBtn").onclick = () => startLevel(game.level.id);
+  document.getElementById("exitBtn").onclick = () => {
+    stopGame();
+    game.mode = "menu";
+    showScreen("menu");
+    menuBackground();
+  };
+  document.getElementById("retryBtn").onclick = () => startLevel(game.level.id);
+  document.getElementById("tryAgainBtn").onclick = () => startLevel(game.level.id);
+
+  document.querySelectorAll(".backMenu").forEach(btn => btn.onclick = () => {
+    stopGame();
+    game.mode = "menu";
+    showScreen("menu");
+    menuBackground();
+  });
+
+  ui.manualColor.oninput = e => {
+    save.customColor = e.target.value;
+    if (save.selectedColor === "custom") applyAccent();
+    writeSave();
+  };
+
+  ui.volumeSlider.oninput = e => {
+    save.volume = Number(e.target.value);
+    music.volume = save.volume;
+    writeSave();
+  };
+
+  ui.muteCheck.onchange = e => {
+    save.muted = e.target.checked;
+    music.muted = save.muted;
+    writeSave();
+  };
+
+  ui.trackSelect.onchange = e => {
+    save.selectedTrack = e.target.value;
+    writeSave();
+    music.src = save.selectedTrack;
+    toast(`Música seleccionada: ${tracks[save.selectedTrack].name}`);
+  };
+
+  window.addEventListener("keydown", e => {
+    if (["Space", "ArrowUp", "KeyW"].includes(e.code)) {
+      e.preventDefault();
+      jump();
+    }
+    if (["KeyP", "Escape"].includes(e.code)) togglePause();
+  }, { passive: false });
+
+  window.addEventListener("pointerdown", () => {
+    if (game.mode === "game") jump();
+  });
+
+  music.src = save.selectedTrack;
+  music.volume = save.volume;
+  music.muted = save.muted;
+
+  renderAll();
+  menuBackground();
+})();
+</script>
+</body>
+</html>
